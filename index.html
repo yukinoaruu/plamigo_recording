@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plamigo Audio Recorder</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <div class="app-logo">
+            <span class="logo-icon">🎙️</span>
+            <div>
+              <h1 class="app-title" data-i18n="appTitle">Plamigo Audio Recorder</h1>
+              <p class="app-subtitle" data-i18n="appSubtitle">Запись микрофона и звука системы</p>
+            </div>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="lang-switch">
+            <button class="lang-btn active" data-lang="ru">🇷🇺 RU</button>
+            <button class="lang-btn" data-lang="es-MX">🇲🇽 ES</button>
+          </div>
+          <div class="header-badge" id="engine-badge" data-i18n="badgeEngine">Dual Channel</div>
+        </div>
+      </header>
+
+      <!-- macOS Permission Notice (shown only if permission missing) -->
+      <div class="permission-banner" id="permission-banner" style="display: none;">
+        <div class="permission-content">
+          <span class="permission-title" data-i18n="permissionWarning">⚠️ Требуется доступ к записи системного звука</span>
+          <span class="permission-desc" data-i18n="permissionHint">Для чистого захвата системного аудио разрешите доступ в Настройках macOS.</span>
+        </div>
+        <button class="btn warning small" id="grant-permission-btn" data-i18n="btnGrantPermission">Разрешить в Настройках</button>
+      </div>
+
+      <!-- Audio Level Meters (VU Meters) -->
+      <section class="meters-card">
+        <div class="meter-row">
+          <div class="meter-info">
+            <span class="meter-label" data-i18n="meterMic">🎤 Микрофон</span>
+            <span class="meter-db" id="mic-db">-60 dB</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="mic-meter-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="meter-row">
+          <div class="meter-info">
+            <span class="meter-label" data-i18n="meterSys">🔊 Системный звук</span>
+            <span class="meter-db" id="sys-db">-60 dB</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="sys-meter-bar" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Controls -->
+      <section class="controls-card">
+        <div class="recording-state">
+          <div class="pulse-indicator" id="status-indicator"></div>
+          <span class="status-text" id="status-text" data-i18n="statusReady">Готов к записи</span>
+        </div>
+        
+        <div class="timer" id="recording-timer">00:00:00</div>
+
+        <div class="controls-actions">
+          <button class="record-btn" id="record-toggle-btn">
+            <span class="record-btn-icon" id="record-btn-icon"></span>
+            <span id="record-btn-text" data-i18n="btnStartRecord">Начать запись</span>
+          </button>
+          <button class="pause-btn" id="pause-toggle-btn" style="display: none;" data-i18n="btnPauseRecord">⏸ Пауза</button>
+          <button class="mute-btn" id="mute-toggle-btn" data-i18n="btnMuteMic">🎤 Выкл. микрофон</button>
+        </div>
+      </section>
+
+      <!-- Track Mode & Volume Settings -->
+      <section class="settings-card">
+        <!-- Track Mode Selector -->
+        <div class="setting-item">
+          <label data-i18n="labelTrackMode">Режим сохранения дорожек</label>
+          <div class="mode-chips">
+            <button class="chip active" data-mode="all">
+              <span data-i18n="trackModeAll">Все 3 файла</span>
+              <small data-i18n="trackModeAllHint">(Микрофон + Система + Микс)</small>
+            </button>
+            <button class="chip" data-mode="separate">
+              <span data-i18n="trackModeSeparate">Раздельные</span>
+              <small data-i18n="trackModeSeparateHint">(2 файла)</small>
+            </button>
+            <button class="chip" data-mode="mixed">
+              <span data-i18n="trackModeMixed">Всё вместе</span>
+              <small data-i18n="trackModeMixedHint">(1 файл)</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Volume & Gain Adjustments (Decibels) -->
+        <div class="setting-item gain-section">
+          <div class="setting-header">
+            <label data-i18n="labelVolumeSettings">Настройка громкости (Gain / Децибелы)</label>
+            <button class="text-btn" id="reset-gain-btn" data-i18n="resetGain">Сброс (0 dB)</button>
+          </div>
+          
+          <div class="gain-row">
+            <div class="gain-header">
+              <span data-i18n="micVolume">Усиление микрофона</span>
+              <span class="gain-val" id="mic-gain-val">0.0 dB</span>
+            </div>
+            <input type="range" id="mic-gain-slider" min="-20" max="20" step="0.5" value="0" class="gain-slider" />
+            <div class="gain-scale">
+              <span>-20 dB</span>
+              <span>0 dB</span>
+              <span>+20 dB</span>
+            </div>
+          </div>
+
+          <div class="gain-row">
+            <div class="gain-header">
+              <span data-i18n="sysVolume">Усиление системного звука</span>
+              <span class="gain-val" id="sys-gain-val">0.0 dB</span>
+            </div>
+            <input type="range" id="sys-gain-slider" min="-20" max="20" step="0.5" value="0" class="gain-slider" />
+            <div class="gain-scale">
+              <span>-20 dB</span>
+              <span>0 dB</span>
+              <span>+20 dB</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Device & Format Settings -->
+      <section class="settings-card">
+        <!-- Devices Selection -->
+        <div class="setting-item">
+          <div class="setting-header">
+            <label for="mic-select" data-i18n="labelMic">Входной микрофон</label>
+            <button class="icon-btn" id="refresh-devices-btn" title="Обновить список устройств">🔄</button>
+          </div>
+          <select id="mic-select" class="dropdown"></select>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-header">
+            <label for="sys-select" data-i18n="labelSys">Источник системного звука</label>
+          </div>
+          <select id="sys-select" class="dropdown"></select>
+        </div>
+
+        <!-- Format Selector -->
+        <div class="setting-item">
+          <label data-i18n="labelFormat">Формат аудио</label>
+          <div class="format-chips">
+            <button class="chip active" data-format="mp3">MP3 <small>(192k)</small></button>
+            <button class="chip" data-format="opus">Opus <small data-i18n="formatSpeech">(Речь)</small></button>
+            <button class="chip" data-format="wav">WAV <small>(Studio PCM)</small></button>
+          </div>
+        </div>
+
+        <!-- Output Folder -->
+        <div class="setting-item">
+          <label data-i18n="labelSaveDir">Папка сохранения</label>
+          <div class="folder-picker">
+            <input type="text" id="save-dir-input" class="folder-input" readonly />
+            <button class="btn secondary" id="browse-dir-btn" data-i18n="btnBrowse">Обзор...</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Result Card (shown after recording) -->
+      <section class="result-card" id="result-card" style="display: none;">
+        <div class="result-header">
+          <span class="result-title" id="result-title" data-i18n="resultSuccess">✅ Запись сохранена</span>
+          <button class="btn secondary small" id="open-folder-btn" data-i18n="btnOpenFolder">Открыть в папке ↗</button>
+        </div>
+        <ul class="file-list" id="file-list"></ul>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
